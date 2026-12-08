@@ -72,11 +72,16 @@ public class Scheduler {
                 }
                 job = queue.poll();
                 pending.remove(job.id);
-                job.task.run();
             } catch (InterruptedException e) {
                 return;                   // поток просят остановиться// заснуть на звоночке
             } finally {
                 lock.unlock();
+            }
+            // выполняем БЕЗ замка, чтобы не блокировать остальных
+            try {
+                job.task.run();
+            } catch (RuntimeException e) {
+                System.err.println("Job failed: " + e);
             }
         }
     }
@@ -89,6 +94,7 @@ public class Scheduler {
         String id = UUID.randomUUID().toString();
         lock.lock();
         try {
+            if (stopped) throw new IllegalStateException("Scheduler is shut down");
             Job job = new Job(id, task, ranAt);
             queue.add(job);
             pending.put(id, job);
@@ -96,7 +102,7 @@ public class Scheduler {
         } finally {
             lock.unlock();
         }
-        return null;
+        return id;
     }
 
     /**
