@@ -37,7 +37,7 @@ class TimeMap {
 
     }
 
-    public synchronized String get(String key, int timestamp) {
+    public String get(String key, int timestamp) {
         lock.readLock().lock();
         try {
             if(!map.containsKey(key)){
